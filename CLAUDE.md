@@ -271,17 +271,26 @@ Regras deste projeto. Valem para TODA tarefa, mesmo em auto mode.
   orcamento_backup_2026-11-09_passos12e13.csv e orcamento_backup_2026-11-09_passo14.csv.
 - INDIRETOS 19.1.1, 19.1.12 e 19.1.13 (Rafael 03/12/2026; valores reais, pagos no 1º mês de obra). SQL
   supabase/orcamento/15-indiretos-projeto-registro-itbi.sql RODADO pelo Rafael em 03/12/2026 e conferido (desfazer
-  15-desfazer.sql; conferência 15-conferir-estado.sql; backups indiretos_15_bkp_20261203 e custos_15_bkp_20261203):
+  15-desfazer.sql; conferência 15-conferir-estado.sql; backups indiretos_15_bkp_20261203 e custos_15_bkp_20261203;
+  na 1ª vez o desfazer foi rodado logo depois sem querer: 15-preparar-reexecucao.sql renomeou os backups para *_desfeito e o
+  passo 15 foi rodado de novo, conferido no banco e no site em 03/12/2026; LIÇÃO: rodar um arquivo por consulta):
   19.1.1 Projeto Arquitetônico orçado 47.196,00 → 15.000,00 e pago id 24 41.297,00 (set) → 15.000,00 em 2026-08 (03/08),
   planejado S01–S08 → S01–S04; 19.1.12 Registro dos lotes orçado 55.588,48 → 28.110,12 = cartório 4.110,12 (ids 174/176,
   ficam) + lançamento manual novo de 24.000,00 em 2026-08 (REGISTRO-LOTES-2026, lancado_por 'Rafael'); 19.1.13 ITBI orçado
   60.000,00 → 32.000,00 e pago id 23 60.000,00 → 32.000,00. Indireto pago 2.078.307,74; custos sirius60 137 linhas /
   R$ 2.636.807,30 (ago 2.259.261,04; set 123.907,98). Planilha v2 (D265/G265, G269, D270 = 1,6%; notas em E e L; A2) e
   orcamento.csv atualizados; backups ..._v2_backup_2026-12-03.xlsx e orcamento_backup_2026-12-03.csv.
+- VALORES FINAIS 19.1.12 e 19.1.13 (Rafael 03/12/2026, mesmo dia; SUBSTITUEM os do passo 15). SQL
+  supabase/orcamento/16-registro-itbi.sql RODADO e conferido no banco e no site (desfazer 16-desfazer.sql; backups
+  indiretos_16_bkp_20261203 e custos_16_bkp_20261203): 19.1.12 Registro dos lotes orçado = pago = 17.349,94 (cartório
+  4.110,12 + REGISTRO-LOTES-2026 24.000,00 → 13.239,82); 19.1.13 ITBI orçado = pago (id 23) = 16.089,60. Indireto pago
+  2.051.637,16; custos sirius60 137 linhas / R$ 2.610.136,72 (ago 2.232.590,46). Planilha v2 (G269 = 8.674,97 × 2;
+  D270 = 1 vb, G270 = 16.089,60) e orcamento.csv atualizados; backups ..._v2_backup_2026-12-03_passo16.xlsx e
+  orcamento_backup_2026-12-03_passo16.csv.
 - Totais NO BANCO (o que o site usa; grupo 18 no indireto, 17.1.14 no direto): custo direto R$ 6.790.449,35 desde os
   SQL 12 a 14 (09/11/2026; 6.810.706,93 depois do SQL 11; 6.834.476,17 depois do SQL 9; 7.200.717,91 antes); indireto
-  R$ 2.786.833,72 desde o SQL 15 (03/12/2026; antes 2.874.508,08); total R$ 9.577.283,07 (era 9.664.957,43; antes
-  9.685.215,01 e 9.708.984,25). Grupo 2 529.099,18 (era 549.356,76 e
+  R$ 2.760.163,14 desde o SQL 16 (03/12/2026; 2.786.833,72 depois do SQL 15; antes 2.874.508,08); total R$ 9.550.612,49
+  (9.577.283,07 depois do SQL 15; antes 9.664.957,43, 9.685.215,01 e 9.708.984,25). Grupo 2 529.099,18 (era 549.356,76 e
   573.126,00); grupo 3 1.873.239,28 (planilha 1.873.239,30). Curva planejada (valor) R$ 5.993.125,35.
   Planilha v2: direto 7.194.580,57 (sem a 17.1.14; com o grupo 18; centavos de arredondamento por linha), total da
   planilha −44.026,81 em relação ao de 14/10.
