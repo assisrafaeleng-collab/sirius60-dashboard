@@ -188,8 +188,8 @@ Regras deste projeto. Valem para TODA tarefa, mesmo em auto mode.
   normalizar espaços ao comparar.
 - Prova de pagamento (relatório sem "Valor Pago"): Data de Baixa preenchida e Valor Baixado > 0.
 - Não existe Taxa ADM no Sirius (a regra M+1 do Flats NÃO se aplica). O salário do engenheiro entra em 19.1.23 (indireto).
-- Histórico manual protegido: SÓ os 3 lançamentos com lancado_por = 'Rafael' (terreno e custos anteriores que
-  não aparecem nos relatórios TOTVS). Nenhuma carga automática apaga ou substitui esses lançamentos.
+- Histórico manual protegido: SÓ os lançamentos com lancado_por = 'Rafael' (terreno e custos anteriores que
+  não aparecem nos relatórios TOTVS; eram 3, são 4 desde o SQL 15 de 03/12/2026 com o registro dos lotes 19.1.12). Nenhuma carga automática apaga ou substitui esses lançamentos.
 - Os 20 lançamentos "carga planilha" (seed 05, vindos do TOTVS da Fonseca) PODEM ser substituídos mês a mês pela
   carga do classificador (com backup e desfazer). Carga substitui o mês inteiro; nunca soma por cima.
 - Sericita (Giuliano), CNPJ 23.668.984/0001-89 (no TOTVS aparece como "GIULIANO DA SILVA OLIVEIRA"/"SERECITA"),
@@ -269,9 +269,19 @@ Regras deste projeto. Valem para TODA tarefa, mesmo em auto mode.
   e curva_s_217_bkp_20261109. Planilha v2: D14 = 308; D16 = 15.239,38; D19 = D16; notas em E14/E16/E19 e subtítulo A2;
   orcamento.csv atualizado. Backups ..._v2_backup_2026-11-09_passos12e13.xlsx, ..._passo14.xlsx,
   orcamento_backup_2026-11-09_passos12e13.csv e orcamento_backup_2026-11-09_passo14.csv.
+- INDIRETOS 19.1.1, 19.1.12 e 19.1.13 (Rafael 03/12/2026; valores reais, pagos no 1º mês de obra). SQL
+  supabase/orcamento/15-indiretos-projeto-registro-itbi.sql RODADO pelo Rafael em 03/12/2026 e conferido (desfazer
+  15-desfazer.sql; conferência 15-conferir-estado.sql; backups indiretos_15_bkp_20261203 e custos_15_bkp_20261203):
+  19.1.1 Projeto Arquitetônico orçado 47.196,00 → 15.000,00 e pago id 24 41.297,00 (set) → 15.000,00 em 2026-08 (03/08),
+  planejado S01–S08 → S01–S04; 19.1.12 Registro dos lotes orçado 55.588,48 → 28.110,12 = cartório 4.110,12 (ids 174/176,
+  ficam) + lançamento manual novo de 24.000,00 em 2026-08 (REGISTRO-LOTES-2026, lancado_por 'Rafael'); 19.1.13 ITBI orçado
+  60.000,00 → 32.000,00 e pago id 23 60.000,00 → 32.000,00. Indireto pago 2.078.307,74; custos sirius60 137 linhas /
+  R$ 2.636.807,30 (ago 2.259.261,04; set 123.907,98). Planilha v2 (D265/G265, G269, D270 = 1,6%; notas em E e L; A2) e
+  orcamento.csv atualizados; backups ..._v2_backup_2026-12-03.xlsx e orcamento_backup_2026-12-03.csv.
 - Totais NO BANCO (o que o site usa; grupo 18 no indireto, 17.1.14 no direto): custo direto R$ 6.790.449,35 desde os
   SQL 12 a 14 (09/11/2026; 6.810.706,93 depois do SQL 11; 6.834.476,17 depois do SQL 9; 7.200.717,91 antes); indireto
-  R$ 2.874.508,08; total R$ 9.664.957,43 (era 9.685.215,01; antes 9.708.984,25). Grupo 2 529.099,18 (era 549.356,76 e
+  R$ 2.786.833,72 desde o SQL 15 (03/12/2026; antes 2.874.508,08); total R$ 9.577.283,07 (era 9.664.957,43; antes
+  9.685.215,01 e 9.708.984,25). Grupo 2 529.099,18 (era 549.356,76 e
   573.126,00); grupo 3 1.873.239,28 (planilha 1.873.239,30). Curva planejada (valor) R$ 5.993.125,35.
   Planilha v2: direto 7.194.580,57 (sem a 17.1.14; com o grupo 18; centavos de arredondamento por linha), total da
   planilha −44.026,81 em relação ao de 14/10.
