@@ -109,6 +109,12 @@ function memoriaDaLinha(i, av) {
     conta: i.material_comprado
       ? `maior entre herdado ${fmtMoeda(i.orcado)} × ${pct2(i.perc_real)} = ${fmtMoeda(i.heranca)} e custo até o orçado ${fmtMoeda(Math.min(i.comprometido, i.orcado))} = ${fmtMoeda(i.agregado)}`
       : `${fmtMoeda(i.orcado)} × ${pct2(i.perc_real)} = ${fmtMoeda(i.agregado)} (maior que o custo até o orçado, ${fmtMoeda(Math.min(i.comprometido, i.orcado))})` }
+  if (i.compra_antecipada_servico) return {
+    regra: i.material_comprado ? 'serviço com compra antecipada' : 'serviço por medição (com compra antecipada até o orçado)',
+    origem: i.semana_medida ? `medição de ${ddmm(i.data_medida) || '—'} (${s2(i.semana_medida)})` : 'sem medição (0%)',
+    pct: i.perc_real,
+    conta: `maior entre medido ${fmtMoeda(i.orcado)} × ${pct2(i.perc_real)} = ${fmtMoeda(i.heranca)} e custo até o orçado ` +
+      `${fmtMoeda(Math.min(i.comprometido, i.orcado))} = ${fmtMoeda(i.agregado)}` }
   return { regra: 'serviço por medição',
     origem: i.semana_medida ? `medição de ${ddmm(i.data_medida) || '—'} (${s2(i.semana_medida)})` : 'sem medição (0%)',
     pct: i.perc_real, conta: `${fmtMoeda(i.orcado)} × ${pct2(i.perc_real)} = ${fmtMoeda(i.agregado)}` }

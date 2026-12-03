@@ -152,6 +152,13 @@ Regras deste projeto. Valem para TODA tarefa, mesmo em auto mode.
   Y%". O % físico e as horas continuam os do serviço. Caixa dos Pontos de atenção: o excesso que abate a forma é
   gasto − APLICADO (campo heranca), não mais gasto − valor agregado. Em S11: aplicado 12.731,18; gasto 34.036,04 →
   valor agregado 34.036,04; estouro 0 (antes +21.304,86). As demais regras de material não mudam.
+- COMPRA ANTECIPADA EM LINHA DE SERVIÇO (Rafael 03/12/2026): a laje treliçada do Pilotis (Itacolomy NF 908/01 e 908/02,
+  R$ 18.850,00, pagas 23/11 e 30/11/2026; o Rafael falou "18.500") foi comprada antes da execução e está na 3.1.8 (id 692,
+  "Execução Laje Treliçada (Mão de Obra + Material)", linha de SERVIÇO, orçado 34.083,00). lib/valor-agregado.js
+  COMPRA_ANTECIPADA_SERVICO_IDS = [692]: o % e as horas continuam os da medição; o valor agregado segue a regra do
+  material = MAIOR entre % medido × orçado e custo (pago + a pagar) limitado ao orçado → neutra ("compra antecipada"),
+  estouro só acima do orçado. Pontos de atenção: o pago além do medido abate o caixa da própria linha (excessoProprio);
+  relatório: linha neutra no período. Só código (nada no banco). Laje do Subsolo (3.2.12) ainda não entra na lista.
 - Nível PAVIMENTO no custo direto (Rafael 11/10): no "Custo direto por grupo" (components/CustoPorGrupo.jsx) e na
   tabela de valor agregado (pages/custos-diretos.js), grupo com mais de um pavimento → pavimento (ordem de PAVIMENTOS,
   rótulo de rotuloPavimento) → linhas, cada pavimento com subtotal, tudo recolhido. Grupo com um pavimento só vai
