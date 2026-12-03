@@ -224,7 +224,9 @@ Regras deste projeto. Valem para TODA tarefa, mesmo em auto mode.
   - Terraplanagem (Luciano José Perdigão) → 2.1.1.
   - Aço (Gerdau, Fortaleza) → 2.1.4. Viferro e Cofermeta → 17.1.10. Padaria → 17.1.12.
   - Impressões/cópias (Copiadora Realce) → linha de projeto estrutural do grupo 19.
-  - DCTFWEB (Receita Federal) e FGTS (Caixa) da Fonseca = impostos de funcionários a abater no INSS da obra → 19.1.25
+  - [SUBSTITUÍDO em 03/12/2026, pedido 012: TODO DCTFWEB e FGTS é INDEVIDO (cobrado do Sirius por engano) → NÃO É CUSTO nem
+    contas a pagar; classificador.py NAO_CUSTO e contas_a_pagar.py filtram pelo histórico/documento; a regra de regras_manuais.csv
+    ficou sem efeito.] Antes: DCTFWEB (Receita Federal) e FGTS (Caixa) da Fonseca = impostos de funcionários a abater no INSS da obra → 19.1.25
     (antiga 18.1.1), regra fixa em regras_manuais.csv (Rafael 16/10/2026). Nome da linha passa a ser "Funcionários
     diretos / impostos" (supabase/orcamento/10-nome-19-1-25.sql RODADO pelo Rafael em 16/10/2026 e conferido: 428.131,20,
     reserva = true; orcamento.csv com o nome novo; planilha oficial v2 trocada em 16/10 só na aba Orçamento B261 — a
@@ -446,6 +448,52 @@ Regras deste projeto. Valem para TODA tarefa, mesmo em auto mode.
   R$ 640) e conferir as NFs Betonita 594 (ADM. Central, R$ 5.120) e 475 (Lote Canela, R$ 21.380).
   Pendentes: data de início do Pilotis no etapa.csv (material depois do BM5 ainda vai para a Fundação); OC sem NF no
   contas_a_pagar.py (proposta).
+- CORTE 20/11/2026 (pedido 011, 23/11/2026; automacao/previas/2026-11-20/resumo.md). SQLs RODADOS pelo Rafael em 23/11/2026 e
+  conferidos no site: carga_2026-11-20.sql (importação 8a365215-6a1e-4d05-a8a0-a0f8be7a87f3, 9 títulos, R$ 59.576,82: Santa Mônica
+  102364/01 8.506,00 2.1.4; Concretominas 659/01 17.320,00 2.1.5; Construrey 10739/01 100,90 3.1.1; Tecidos 25602254/04 62,04 17.1.10;
+  DCTFWEB 19/11 14.874,04, FGTS 19/11 2.503,84 e Fonseca e Lage ADIANT-19/11/2026 14.510,00 em 19.1.25; Vandinho CONSERTO MARTELETE
+  900,00 17.1.10; Francisco PARC 05/12 800,00 17.1.13) → contas_2026-11-20.sql (carga 520a8b33…, Tecidos 25733847/02 298,16) →
+  contas_oc39924_2026-11-20.sql (carga 217b3540…; fechamento 2026-11-20 = 6 linhas, R$ 24.138,16). Nov = R$ 93.285,07.
+  Decisões do Rafael (23/11/2026; decisoes_pontuais.csv, backup _2026-11-23): ADIANT-19/11/2026 Fonseca e Lage → 19.1.25 (como o de
+  20/10; a regra genérica 03556279,* → 2.1.1 do regras.csv continua e é armadilha); Vandinho CONSERTO MARTELETE → 17.1.10.
+  PARA TRÁS NÃO SE MEXE (Rafael 23/11): pagamento já gravado que some do relatório ou muda de documento continua no banco como
+  está, sem UPDATE/DELETE. Casos: Hotel Águas Claras 452/01 (R$ 1.600,00, ago) saiu do relatório da Dinâmica de 20/11 (filtro de
+  emissão a partir de 03/07); Francisco 000000005/01 (out) virou "PARC 04/12" no TOTVS (mesma Ref. 7629) — NÃO carregar o PARC 04/12.
+  Relatório da Fonseca de 20/11: 18 colunas com nomes ' Documento', ' Emissão', ' Vencimento', 'Centro de Custo' (nome da obra); o
+  classificador não reconhece ' Documento' → lido por cópia com os nomes antigos (previas/2026-11-20/normalizar_fonseca.py).
+  Proposta: 'documento' em SINONIMOS. Vales da Sericita 06, 13 e 19/11 (R$ 7.500,00) aguardam o BM6.
+  Reclassificação (Rafael 23/11/2026, exceção pedida ao "para trás não se mexe"): Ferragens Santa Mônica 100728/01 R$ 6.265,46
+  (pago 22/10, out, id 281) 2.1.4 Fundação → 3.1.1 Pilotis. SQL automacao/previas/2026-11-23_santa_monica/reclassificar_100728.sql
+  (+ desfazer); decisoes_pontuais.csv já com 3.1.1 (backup _2026-11-23_antes_santa_monica). Total de outubro não muda.
+  RODADO pelo Rafael em 23/11/2026 e conferido (linha 281: 3.1.1, Pilotis, Estrutura, 6.265,46).
+- CORTE 30/11/2026 = FECHAMENTO DE NOVEMBRO (pedido 012, 03/12/2026; automacao/previas/2026-11-30/resumo.md). Banco exportado em 03/12 por
+  script só de leitura (previas/2026-11-30/exportar_banco.js; filtro sirius60; backup dos CSVs anteriores em automacao/backup/2026-12-03/).
+  A BASE TEM OUTRA OBRA: bouganville-b1 (120 linhas, R$ 159.925,20 em 03/12). Todo SQL filtra obra_id = 'sirius60' e trava se o
+  total das outras obras mudar. Os relatórios de 30/11 vieram trocados de pasta (corrigido pelo Rafael em 03/12); a fonte é conferida
+  pelo cabeçalho. SQLs RODADOS pelo Rafael em 03/12/2026 e conferidos, nesta ordem:
+  carga_2026-11-30.sql (importação b1780769-4e07-4326-857a-f018fe178f2e, 18 linhas, 11 títulos, R$ 74.256,89) → contas_2026-11-30.sql
+  (carga 6cddacc9…, 7 linhas, R$ 9.890,43) → contas_oc39924_2026-11-30.sql (483c7d02…) → contas_oc40718_2026-11-30.sql (9b6e2f41…;
+  fechamento 2026-11-30 = 10 linhas, R$ 61.930,43) → remover_fonseca_indevidos_2026-11-30.sql (ids 267, 268, 269, 309, 311, 312, R$ 64.625,69;
+  backup custos_lancamentos_backup_indevidos_20261203) → remover_contas_dctfweb_fgts_2026-11-30.sql (4 linhas dos fechamentos 10-13 e
+  10-16, R$ 34.395,62; backup contas_a_pagar_backup_indevidos_20261203). Desfazer de cada um ao lado.
+  Resultado conferido: sirius60 = 136 linhas, R$ 2.667.104,30 (ago 2.248.261,04 · set 165.204,98 · out 117.984,20 · nov 135.654,08);
+  fechamentos 10-13 = 9.804,54 e 10-16 = 6.787,68.
+  Decisões do Rafael (03/12/2026):
+  - BM6 da Sericita (01/11 a 30/11): NF 248/01 paga 27/11, líquido 32.844,67 + vales 06/11, 13/11 e 19/11 (7.500,00) = bruto 40.344,67,
+    data 27/11: 2.1.2 17.868,98 · 3.1.5 7.846,50 · 3.1.2 4.143,00 · 2.1.7 3.746,19 · 17.1.11 2.940,00 · 15.1.4 2.800,00 · 3.1.1 1.000,00
+    (diária "descarregar aço" do BM, que dizia 2.1.4 → 3.1.1). Registrado no sericita_bms.csv e no decisoes_pontuais.csv.
+  - Lusa NF 1469/01 (cimento) e Areial NF 201/01 (brita) → 15.1.4 (contenção); Lajes Itacolomy NF 908/01 e 908/02 (CNPJ 35.156.192,
+    R$ 18.850,00) → 3.1.8 (vale a NF, não a OC 40273 de R$ 14.300,00); Farloc NF 24751 (martelete) → 17.1.5.
+  - DCTFWEB, FGTS e os ADIANT da Fonseca e Lage (20/10 e 19/11) foram COBRADOS INDEVIDAMENTE: saíram do banco (acima) e estão como
+    NAO_CUSTO no decisoes_pontuais.csv. Todo DCTFWEB/FGTS futuro: não custo (código). Os vales da Sericita (R$ 2.500,00 às sextas) NÃO
+    foram tocados. A regra genérica 03556279,* → 2.1.1 do regras.csv continua (pagamento novo da Fonseca e Lage: conferir).
+  - CONCRETO: vale a NOTA FISCAL; quando a OC não bate com a NF, vale a NF. OC sem NF fica no contas a pagar como previsto_sem_nf até a NF
+    chegar (repetir em SQL à parte a cada corte): OC 39924 (23.840,00; 3.1.3 12 m³ / 2.1.5 23,5 m³) e OC 40718 (25/11, 40 m³ × 680 +
+    bomba 1.000 = 28.200,00, tudo 2.1.5 fundação; venc. estimado 09/01/2027).
+  Backups: decisoes_pontuais_backup_2026-12-03*.csv, sericita_bms_backup_2026-12-03.csv, regras_manuais_backup_2026-12-03.csv (não alterado),
+  automacao/backup/2026-12-03/classificador.py e contas_a_pagar.py.
+  Pendentes: relatório da Dinâmica desde 01/07 (Hotel 452/01); m³ da NF 524 e Betonitas 594/475; medição da 2.1.8 e do concreto do
+  Pilotis depois de 30/10 (≈ 32 m³ da fundação sem NF, estimado); data de início do Pilotis no etapa.csv.
 
 ## Painel "Pontos de atenção" (pedido 14B; decisões do Rafael, 09/10/2026)
 - REGRA DE OURO: não inventar índice, equipe ou prazo. Faltou → "dado pendente" e lista para o Rafael.

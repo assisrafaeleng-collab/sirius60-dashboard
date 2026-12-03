@@ -201,7 +201,9 @@ def cruzar_rateio(din, rat):
 
 # não são custo (decisão out/26): previsão financeira de OC ainda sem NF e aporte de sócio.
 # Saem da classificação e vão para nao_custo.csv (base do futuro card de contas a pagar).
-NAO_CUSTO = {'previsão financeira': r'PREV\.?\s*FINANC', 'aporte': r'\bAPORTE\b'}
+NAO_CUSTO = {'previsão financeira': r'PREV\.?\s*FINANC', 'aporte': r'\bAPORTE\b',
+             # DCTFWEB e FGTS lançados no Sirius foram cobrados indevidamente: nunca são custo da obra (Rafael 03/12/2026, pedido 012)
+             'DCTFWEB/FGTS cobrados indevidamente (Rafael 03/12/2026)': r'DCTF|\bFGTS\b'}
 # pelo número do documento; preenchido no modo --completo (ver __main__)
 NAO_CUSTO_DOC = {}
 

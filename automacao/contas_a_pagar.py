@@ -147,6 +147,10 @@ if __name__ == '__main__':
         nc = set()
     marcar('(a) decisão NAO_CUSTO', pd.Series([(c, d) in nc for c, d in zip(aberto.cnpj, aberto.documento)], index=aberto.index),
            '(a) decisão NAO_CUSTO (decisoes_pontuais.csv)')
+    # DCTFWEB e FGTS: cobrados indevidamente do Sirius, nunca entram (Rafael 03/12/2026, pedido 012)
+    dctf = (aberto.historico.str.contains(r'DCTF|\bFGTS\b', regex=True)
+            | aberto.documento.str.upper().str.contains(r'DCTF|\bFGTS\b', regex=True))
+    marcar('(a) DCTFWEB/FGTS indevidos', dctf, '(a) DCTFWEB/FGTS cobrados indevidamente do Sirius (Rafael 03/12/2026)')
     # (b) OCs 1787 e 1849
     ocn = aberto.historico.str.extract(r'\bOC\s*0*(\d+)')[0].fillna('')
     marcar('(b) OCs 1787 e 1849', ocn.isin(EXCLUIR_OC), '(b) previsão da OC 1787/1849 (CLAUDE.md)')
