@@ -143,8 +143,9 @@ function HeroCusto({ k }) {
    (linha 1), avanço realizado e adiantamento (linha 2).
    Contas (como no Flats):
      comprometido = pago + a pagar (direto, não recorrente); saldo direto = valor agregado − comprometido;
-     % desvio direto = saldo ÷ valor agregado; saldo indireto = planejado − pago − a pagar indireto;
-     % desvio indireto = saldo ÷ planejado; saldo total = direto + indireto, % sobre (valor agregado + indireto
+     % desvio direto = saldo ÷ valor agregado; saldo indireto = economia real = planejado − pago − a pagar indireto
+     − a realizar (pedido 015: pontuais sem pagamento ou pagos em parte não são economia; lib/indiretos-regras.js);
+     % desvio indireto = economia real ÷ planejado; saldo total = direto + economia real do indireto, % sobre (valor agregado + indireto
      planejado); adiantamento = semana (interpolada pelas datas) em que a curva planejada atinge o realizado da
      última medição − semana da medição; término projetado = fim do cronograma − esses dias. */
 // formato e cores do Flats (lib/constants.js: fmtMoeda2, fmtP1, CORES_VA)
@@ -189,9 +190,12 @@ function Kpis({ k, semana, painel, painelMed, mostrar, curva }) {
   const indiretoPago = k.custo_indireto_realizado || 0
   const aPagarIndireto = contas && contas.totais ? contas.totais.indireto : 0
   const indiretoReal = indiretoPago + aPagarIndireto
-  const saldoIndireto = indiretoPlan - indiretoReal
-  const pctIndireto = indiretoPlan > 0 ? 100 * saldoIndireto / indiretoPlan : null
-  const saldoTotal = saldoDireto == null ? null : saldoDireto + saldoIndireto
+  const saldoIndireto = indiretoPlan - indiretoReal   // planejado − realizado (inclui o a realizar)
+  // a realizar (pedido 015): pontuais sem pagamento + saldo dos pontuais pagos em parte — não é economia
+  const aRealizarInd = k.custo_indireto_a_realizar || 0
+  const economiaInd = saldoIndireto - aRealizarInd    // economia real do indireto: vai nos cards
+  const pctIndireto = indiretoPlan > 0 ? 100 * economiaInd / indiretoPlan : null
+  const saldoTotal = saldoDireto == null ? null : saldoDireto + economiaInd
   const baseTotal = (agregado || 0) + indiretoPlan
   const pctTotal = saldoTotal == null || baseTotal <= 0 ? null : 100 * saldoTotal / baseTotal
   // avanço (horas)
@@ -227,8 +231,12 @@ function Kpis({ k, semana, painel, painelMed, mostrar, curva }) {
     s: pctDireto == null ? 'Sem medição' : `${pctDireto >= 0 ? 'Economia' : 'Estouro'} sobre o valor agregado · até ${sRef}`,
     title: `Saldo do direto ÷ valor agregado\n${fmt2(saldoDireto)} ÷ ${fmt2(agregado)}` }
   const c5 = { l: 'Saldo total da obra', v: fmt2(saldoTotal), c: cor(saldoTotal),
-    s: pctTotal == null ? 'Sem medição' : `${sinal(pctTotal)} · direto + indireto`, cs: pctTotal == null ? null : cor(pctTotal),
-    title: `Saldo do direto ${fmt2(saldoDireto)} + saldo do indireto ${fmt2(saldoIndireto)} = ${fmt2(saldoTotal)}\n% = saldo total ÷ (valor agregado + indireto planejado)` }
+    s: pctTotal == null ? 'Sem medição' : <>{sinal(pctTotal)} · direto + indireto
+      {aRealizarInd > 0.005 && <div style={{ color: 'var(--text3)' }}>fora: {fmt2(aRealizarInd)} a realizar no indireto</div>}</>,
+    cs: pctTotal == null ? null : cor(pctTotal),
+    title: `Saldo do direto ${fmt2(saldoDireto)} + economia real do indireto ${fmt2(economiaInd)} = ${fmt2(saldoTotal)}` +
+      (aRealizarInd > 0.005 ? `\nNão entra: ${fmt2(aRealizarInd)} a realizar no indireto (pontuais ainda não pagos ou pagos em parte)` : '') +
+      '\n% = saldo total ÷ (valor agregado + indireto planejado)' }
   const c4f = { l: 'Avanço físico · planejado', v: pc1(avancoPlan), s: `Hh planejado ÷ Hh do projeto · em ${sRef}`,
     link: `/avanco-fisico?semana=${semana}` }
   const desv = avancoReal == null ? null : avancoReal - avancoPlan
@@ -241,14 +249,15 @@ function Kpis({ k, semana, painel, painelMed, mostrar, curva }) {
   const c7 = { l: 'Custo indireto realizado ↗', c: REAL, pill: true, v: fmt2(indiretoReal), link: `/custos-indiretos?semana=${semana}`,
     s: <>{indiretoPlan > 0 ? `${pc1(100 * indiretoReal / indiretoPlan)} do planejado (pago + a pagar)` : '—'}
       <div>pago {fmt2(indiretoPago)} · a pagar {fmt2(aPagarIndireto)}</div></> }
-  const aRealizarInd = k.custo_indireto_a_realizar || 0   // pontuais planejados ainda sem pagamento (pedido 14A)
-  const c8 = { l: 'Saldo custo indireto', v: fmt2(saldoIndireto), c: cor(saldoIndireto),
-    s: (saldoIndireto >= 0 ? 'Economia' : 'Estouro') + (aRealizarInd > 0.005 ? ` · inclui ${fmt2(aRealizarInd)} a realizar` : ''),
-    cs: cor(saldoIndireto),
-    title: aRealizarInd > 0.005 ? `Planejado − realizado. Inclui ${fmt2(aRealizarInd)} de pontuais planejados até ${sRef} e ainda não pagos (a realizar): não é economia de verdade.` : undefined }
+  const c8 = { l: 'Saldo custo indireto', v: fmt2(economiaInd), c: cor(economiaInd),
+    s: <>{economiaInd >= 0 ? 'Economia real' : 'Estouro real'} · até {sRef}
+      {aRealizarInd > 0.005 && <div style={{ color: 'var(--text3)' }}>a realizar {fmt2(aRealizarInd)} (fora do saldo)</div>}</>,
+    cs: cor(economiaInd),
+    title: `Economia real = planejado − realizado − a realizar\n${fmt2(indiretoPlan)} − ${fmt2(indiretoReal)} − ${fmt2(aRealizarInd)} = ${fmt2(economiaInd)}` +
+      (aRealizarInd > 0.005 ? `\nA realizar: pontuais planejados até ${sRef} ainda não pagos ou pagos em parte — não é economia.` : '') }
   const c9 = { l: '% Desvio do custo indireto', v: pctIndireto == null ? '—' : sinal(pctIndireto), c: cor(pctIndireto),
-    s: pctIndireto == null ? '—' : `${pctIndireto >= 0 ? 'Economia' : 'Estouro'} sobre o planejado · até ${sRef}`,
-    title: `Saldo do indireto ÷ indireto planejado\n${fmt2(saldoIndireto)} ÷ ${fmt2(indiretoPlan)}` }
+    s: pctIndireto == null ? '—' : `${pctIndireto >= 0 ? 'Economia' : 'Estouro'} real sobre o planejado · até ${sRef}`,
+    title: `Economia real do indireto ÷ indireto planejado (sem o a realizar)\n${fmt2(economiaInd)} ÷ ${fmt2(indiretoPlan)}` }
   const c10 = { l: `Custo direto a pagar ${abrirAPagar ? '▴' : '▾'}`, c: '#c9a45c', v: fmt2(aPagarDireto),
     onClick: () => setAbrirAPagar(v => !v),
     s: !contas ? (carregando || '—') : !contas.disponivel ? 'Aguardando a carga do contas a pagar'

@@ -4,6 +4,7 @@ import { OBRA, dataParaSemana } from '../../lib/constants'
 import { datasDaSemana, fracaoPorDias } from '../../lib/calendario'
 import { carregarContas } from '../../lib/painel-servidor'
 import { lerIndiretosPlanejados, planejadoReserva } from '../../lib/indiretos-servidor'
+import { situacaoIndireto } from '../../lib/indiretos-regras'
 
 // Custos indiretos: planejado × realizado (pedido 13D; reserva e a realizar no pedido 14A).
 // Planejado: cada categoria espalhada pelos DIAS das suas semanas (recorrentes de S01 ao fim da obra; pontuais nas
@@ -78,13 +79,19 @@ export default async function handler(req, res) {
     const linha = (base) => {
       const realizado = base.pago + base.a_pagar
       const desvio = base.acumulado - realizado
-      // a realizar (pedido 13E/14A): pontual com planejado até a semana e nada pago nem a pagar — não é economia
-      const aRealizar = !base.recorrente && !base.reserva && base.acumulado > 0.005 && !(base.pago > 0.005) && !(base.a_pagar > 0.005)
+      // situação do pontual (pedido 015, lib/indiretos-regras.js): a realizar (sem pagamento), em andamento (pago em
+      // parte: desvio 0 e a diferença vai para a realizar), concluído, concluído com economia (lista de exceção)
+      const sit = situacaoIndireto(base)
+      // a_realizar (booleano, como antes): pontual planejado sem nenhum pagamento nem a pagar
+      const aRealizar = sit.situacao === 'a realizar' && sit.a_realizar > 0.005
+      const desvioReal = desvio - sit.a_realizar   // economia (+) ou estouro (−) de verdade
       return {
-        ...base, a_realizar: aRealizar,
+        ...base, a_realizar: aRealizar, situacao: sit.situacao, a_realizar_valor: +sit.a_realizar.toFixed(2),
         pago: +base.pago.toFixed(2), a_pagar: +base.a_pagar.toFixed(2), realizado: +realizado.toFixed(2),
-        desvio: +desvio.toFixed(2),
+        desvio: +desvio.toFixed(2),   // saldo da linha = planejado − (pago + a pagar) = desvio real + a realizar
         desvio_pct: base.acumulado > 0 ? +(100 * desvio / base.acumulado).toFixed(1) : (realizado > 0 ? -100 : null),
+        desvio_real: +desvioReal.toFixed(2),
+        desvio_real_pct: base.acumulado > 0 ? +(100 * desvioReal / base.acumulado).toFixed(1) : (realizado > 0 ? -100 : null),
       }
     }
     const categorias = plan.map(i => {
@@ -126,7 +133,9 @@ export default async function handler(req, res) {
     const planAteTotal = categorias.reduce((s, c) => s + c.acumulado, 0)
     const realizadoTotal = pagoTotal + aPagarTotal
     const desvioTotal = planAteTotal - realizadoTotal
-    const aRealizarTotal = categorias.filter(c => c.a_realizar).reduce((s, c) => s + c.acumulado, 0)
+    // a realizar = pontuais sem pagamento + saldo dos pontuais em andamento (pedido 015); economia real = saldo − a realizar
+    const aRealizarTotal = categorias.reduce((s, c) => s + c.a_realizar_valor, 0)
+    const economiaReal = desvioTotal - aRealizarTotal
 
     return res.status(200).json({
       semana,
@@ -139,7 +148,9 @@ export default async function handler(req, res) {
       realizado_ate: +realizadoTotal.toFixed(2),
       desvio: +desvioTotal.toFixed(2),
       desvio_pct: planAteTotal > 0 ? +(100 * desvioTotal / planAteTotal).toFixed(1) : null,
-      a_realizar: +aRealizarTotal.toFixed(2),   // parte do saldo que é pontual ainda não acontecido
+      a_realizar: +aRealizarTotal.toFixed(2),   // parte do saldo que é pontual ainda não acontecido ou em andamento
+      economia_real: +economiaReal.toFixed(2),  // saldo sem o a realizar: o que vai nos cards (pedido 015)
+      economia_real_pct: planAteTotal > 0 ? +(100 * economiaReal / planAteTotal).toFixed(1) : null,
       fechamento: contas.fechamento || null,
       qtd_lancamentos: qtdLanc,
       categorias,

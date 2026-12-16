@@ -13,6 +13,7 @@ import React, { useEffect, useState } from 'react'
 import { OBRA, fmtMoeda2, fmtP1, hojeSaoPaulo } from '../lib/constants'
 import { datasDaSemana, totalSemanas } from '../lib/calendario'
 import { calcularIndices, projetarIndireto, calcularProjecoes, calcularAdiantamento } from '../lib/projecoes'
+import { situacaoIndireto } from '../lib/indiretos-regras'
 import { periodoEmSemanas, ultimaMedicaoAte, fisicoDoPeriodo, financeiroDoPeriodo, motivoDaDiferenca, caixa30,
   corRendimento, corPrazo, corSaldoPct, dmy, dm } from '../lib/relatorio'
 
@@ -118,11 +119,14 @@ function montar(d) {
   //   sem lançamento = recorrentes previstos sem nenhum lançamento; economia real = o resto (decide o semáforo)
   const cats = (indFim.categorias || []).filter((c) => !c.reserva)
   const realC = (c) => (Number(c.pago) || 0) + (Number(c.a_pagar) || 0)
-  const indNaoPago = cats.filter((c) => !c.recorrente && realC(c) < 0.005 && c.acumulado > 0.005)
-  const indParcial = cats.filter((c) => !c.recorrente && realC(c) > 0.005 && realC(c) < c.acumulado - 0.005)
+  // pontuais pela mesma regra do site (pedido 015, lib/indiretos-regras.js): a realizar (sem pagamento) e em andamento
+  // (pago em parte); a lista INDIRETOS_CONCLUIDOS_COM_ECONOMIA fica fora das duas e o desvio dela é economia real
+  const sitC = (c) => situacaoIndireto(c)
+  const indNaoPago = cats.filter((c) => sitC(c).situacao === 'a realizar' && sitC(c).a_realizar > 0.005)
+  const indParcial = cats.filter((c) => sitC(c).situacao === 'em andamento' && sitC(c).a_realizar > 0.005)
   const indSemLanc = cats.filter((c) => c.recorrente && realC(c) < 0.005 && c.acumulado > 0.005)
   const somaC = (ls, f) => ls.reduce((t, c) => t + f(c), 0)
-  const indAPagarPrev = somaC(indNaoPago, (c) => c.acumulado) + somaC(indParcial, (c) => c.acumulado - realC(c))
+  const indAPagarPrev = somaC([...indNaoPago, ...indParcial], (c) => sitC(c).a_realizar)
   const indSemLancV = somaC(indSemLanc, (c) => c.acumulado)
   const indEconomiaReal = saldoInd - indAPagarPrev - indSemLancV
   const indPendencias = indParcial.length + indSemLanc.length
@@ -621,7 +625,7 @@ function Atencao({ d, m }) {
   const cats = indFim.categorias || []
   const recSem = cats.filter((c) => c.recorrente && !c.reserva && c.acumulado > 0.005 && (c.pago || 0) + (c.a_pagar || 0) < 0.005)
   if (recSem.length) itens.push({ cor: 'amarelo', txt: <>Indiretos que deveriam estar correndo e não têm nenhum lançamento: {recSem.map((c) => c.categoria).join(', ')} ({fmt2(recSem.reduce((t, c) => t + c.acumulado, 0))} previstos até {dmy(per.fimReal)}). Falta definir quem paga.</> })
-  const parte = cats.filter((c) => !c.recorrente && !c.reserva && (c.pago || 0) > 0.005 && (c.pago || 0) + (c.a_pagar || 0) < c.valor_total - 0.005)
+  const parte = cats.filter((c) => situacaoIndireto(c).situacao === 'em andamento')
   if (parte.length) itens.push({ cor: 'amarelo', txt: <>Pagos em parte (o restante ainda será pago; valores a informar): {parte.map((c) => `${c.categoria} — saldo ${fmt2(c.valor_total - c.pago - (c.a_pagar || 0))}`).join('; ')}.</> })
   const aReal = cats.filter((c) => c.a_realizar)
   if (aReal.length) itens.push({ cor: 'amarelo', txt: <>Previstos até agora e ainda sem pagamento: {aReal.map((c) => `${c.categoria} (${fmt2(c.acumulado)})`).join('; ')}.</> })

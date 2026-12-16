@@ -54,6 +54,11 @@ const BLOCOS = [
 // pontual com planejado e nada pago nem a pagar: ainda não aconteceu, não é economia (13E); vem da API (14A)
 const ehARealizar = c => (c.a_realizar != null ? !!c.a_realizar
   : !c.recorrente && !c.reserva && c.acumulado > 0.005 && !(c.pago > 0.005) && !(c.a_pagar > 0.005))
+// valor a realizar da linha (pedido 015): sem pagamento = planejado; em andamento (pago em parte) = planejado − pago −
+// a pagar; demais = 0. Vem da API (lib/indiretos-regras.js)
+const valorARealizar = c => (c.a_realizar_valor != null ? Number(c.a_realizar_valor) || 0
+  : ehARealizar(c) ? Number(c.acumulado) || 0 : 0)
+const emAndamento = c => c.situacao === 'em andamento' && valorARealizar(c) > 0.005
 const TEXTO = { eap: true, categoria: true }   // primeiro clique: texto A→Z, números do maior para o menor
 
 export default function CustosIndiretos() {
@@ -125,7 +130,7 @@ export default function CustosIndiretos() {
   const somaInd = (ls) => {
     const t = { valor_total: 0, acumulado: 0, pago: 0, a_pagar: 0 }
     ls.forEach(c => Object.keys(t).forEach(k => { t[k] += Number(c[k]) || 0 }))
-    t.a_realizar = ls.filter(ehARealizar).reduce((x, c) => x + (Number(c.acumulado) || 0), 0)
+    t.a_realizar = ls.reduce((x, c) => x + valorARealizar(c), 0)
     t.realizado = t.pago + t.a_pagar
     t.desvio = t.acumulado - t.realizado
     t.desvio_pct = t.acumulado > 0 ? 100 * t.desvio / t.acumulado : (t.realizado > 0 ? -100 : null)
@@ -140,6 +145,7 @@ export default function CustosIndiretos() {
       {c.reserva && !(c.desvio < -0.005) ? duasLinhas('reserva', `${fmtPct(c.reserva_usada_pct || 0)} da verba usada`, 'var(--text3)')
         : c.realizado <= 0 && c.acumulado <= 0 ? duasLinhas('—', null, 'var(--text3)')
         : aRealizar ? duasLinhas('a realizar', null, 'var(--text3)')
+        : emAndamento(c) ? duasLinhas(`a realizar ${fmtMoeda(valorARealizar(c))}`, 'em andamento', 'var(--text3)')
         : duasLinhas(sinalR(c.desvio), txtPct(c.desvio_pct), corDesvio(c.desvio))}
     </td>
   )
@@ -149,7 +155,7 @@ export default function CustosIndiretos() {
     const visivel = t.desvio - t.a_realizar
     return (
       <td style={{ ...num, fontSize: 11, fontWeight: peso, lineHeight: 1.35 }}
-          title={`Saldo = planejado − (pago + a pagar) = ${fmtMoeda(t.desvio)}\n= desvio das linhas ${sinalR(visivel)} + a realizar ${fmtMoeda(t.a_realizar)} (pontuais planejados, ainda sem pagamento)`}>
+          title={`Saldo = planejado − (pago + a pagar) = ${fmtMoeda(t.desvio)}\n= desvio das linhas ${sinalR(visivel)} + a realizar ${fmtMoeda(t.a_realizar)} (pontuais planejados ainda sem pagamento ou pagos em parte)`}>
         <div style={{ color: corDesvio(visivel) }}>desvio {sinalR(visivel)}</div>
         <div style={{ color: 'var(--text3)', fontWeight: 400 }}>a realizar {fmtMoeda(t.a_realizar)}</div>
         <div style={{ color: corDesvio(t.desvio) }}>saldo {sinalR(t.desvio)}</div>
@@ -251,7 +257,9 @@ export default function CustosIndiretos() {
           {!d && !erro && <div className="loading">Carregando custos indiretos…</div>}
 
           {d && (() => {
-            const saldo = d.desvio
+            // cards: só a economia real (pedido 015); o a realizar fica no texto de baixo
+            const saldo = d.economia_real != null ? d.economia_real : d.desvio
+            const saldoPct = d.economia_real != null ? d.economia_real_pct : d.desvio_pct
             return (
             <>
               <div className="kpi-grid">
@@ -280,16 +288,16 @@ export default function CustosIndiretos() {
                       <div className="kpi-label">Saldo custo indireto</div>
                       <div className="kpi-value" style={{ color: corDesvio(saldo) }}>{fmtMoeda(saldo)}</div>
                       <div className="kpi-sub" style={{ color: corDesvio(saldo) }}>
-                        {saldo >= 0 ? 'Economia' : 'Estouro'} · planejado − realizado
-                        {d.a_realizar > 0.005 && <div>inclui {fmtMoeda(d.a_realizar)} a realizar</div>}
+                        {saldo >= 0 ? 'Economia real' : 'Estouro real'} · planejado − realizado − a realizar
+                        {d.a_realizar > 0.005 && <div style={{ color: 'var(--text3)' }}>a realizar {fmtMoeda(d.a_realizar)} (fora do saldo)</div>}
                       </div>
                     </div>
-                    <div className="kpi" style={{ borderLeft: `3px solid ${corDesvio(d.desvio_pct)}` }}>
+                    <div className="kpi" style={{ borderLeft: `3px solid ${corDesvio(saldoPct)}` }}>
                       <div className="kpi-label">% Desvio do custo indireto</div>
-                      <div className="kpi-value" style={{ color: corDesvio(d.desvio_pct) }}>{txtPct(d.desvio_pct)}</div>
-                      <div className="kpi-sub" style={{ color: corDesvio(d.desvio_pct) }}>
-                        {d.desvio_pct == null ? 'sem base de comparação'
-                          : `${d.desvio_pct >= 0 ? 'Economia' : 'Estouro'} sobre o planejado · até S${semana}`}
+                      <div className="kpi-value" style={{ color: corDesvio(saldoPct) }}>{txtPct(saldoPct)}</div>
+                      <div className="kpi-sub" style={{ color: corDesvio(saldoPct) }}>
+                        {saldoPct == null ? 'sem base de comparação'
+                          : `${saldoPct >= 0 ? 'Economia' : 'Estouro'} real sobre o planejado · até S${semana}`}
                       </div>
                     </div>
                   </>
@@ -384,7 +392,9 @@ export default function CustosIndiretos() {
                   as <b>pontuais</b> concentram o desembolso no mês previsto. Os subtotais e o total geral somam todas as
                   linhas do bloco, mesmo com a busca; o total geral bate com os cards. As <b>reservas</b> (verba que talvez
                   nem seja usada) não são diluídas: o planejado acompanha o realizado até a verba, sem economia nem estouro.
-                  No subtotal, o <b>saldo</b> = desvio das linhas + <b>a realizar</b> (pontuais planejados ainda sem pagamento).
+                  No subtotal, o <b>saldo</b> = desvio das linhas + <b>a realizar</b> (pontuais planejados ainda sem pagamento
+                  e o que falta dos pontuais pagos em parte — “em andamento”, desvio zero). O a realizar não é economia: os
+                  cards mostram só a economia real.
                 </div>
               </div>
             </>

@@ -3,6 +3,7 @@ import { carregarCalendario } from '../../lib/calendario-servidor'
 import { OBRA, GRUPO_MAX_EVM, PREFIXOS_PRE_OBRA, EAP_CUSTO_DE_TEMPO, dataParaSemana, inicioSemana, fimSemana, ehCustoDeTempo } from '../../lib/constants'
 import { calendario, planejadoDoCalendario, datasDaSemana, fracaoPorDias } from '../../lib/calendario'
 import { lerIndiretosPlanejados, planejadoReserva } from '../../lib/indiretos-servidor'
+import { situacaoIndireto } from '../../lib/indiretos-regras'
 import { carregarContas } from '../../lib/painel-servidor'
 import { carregarMedicoes, carregarVinculos } from '../../lib/medicao-servidor'
 import { ordenarRetratos, percentuaisAte, heranca, chaveLinha } from '../../lib/medicao'
@@ -206,11 +207,15 @@ export default async function handler(req, res) {
       t + planejadoReserva(parseFloat(i.valor_total || 0), (realizadoIndPorEap[i.codigo_eap] || 0) + (aPagarIndPorEap[i.codigo_eap] || 0)), 0)
     const indiretoPlanAte = (finPlanAte
       ? parseFloat(finPlanAte.valor_acumulado) - diretoPlanAte : 0) + reservaPlanAte
-    // a realizar: pontuais com planejado até a semana e nada pago nem a pagar (fica dentro do saldo do indireto)
-    const indiretoARealizar = indPlanTodos.filter(i => !i.recorrente && !i.reserva).reduce((t, i) => {
-      const plan = parseFloat(i.valor_total || 0) * fracaoPorDias(i.semana_desembolso, i.semana_fim ?? i.semana_desembolso, semLimite)
-      const usado = (realizadoIndPorEap[i.codigo_eap] || 0) + (aPagarIndPorEap[i.codigo_eap] || 0)
-      return t + (plan > 0.005 && !(usado > 0.005) ? plan : 0)
+    // a realizar (pedido 015, lib/indiretos-regras.js): pontuais planejados até a semana sem pagamento + saldo dos
+    // pontuais pagos em parte (em andamento). Fica dentro do saldo do indireto, mas NÃO é economia real.
+    const indiretoARealizar = indPlanTodos.reduce((t, i) => {
+      const v = parseFloat(i.valor_total || 0)
+      return t + situacaoIndireto({
+        codigo_eap: i.codigo_eap, recorrente: i.recorrente, reserva: i.reserva, valor_total: v,
+        acumulado: v * fracaoPorDias(i.semana_desembolso, i.semana_fim ?? i.semana_desembolso, semLimite),
+        pago: realizadoIndPorEap[i.codigo_eap] || 0, a_pagar: aPagarIndPorEap[i.codigo_eap] || 0,
+      }).a_realizar
     }, 0)
 
     // ---------- EVM ----------
