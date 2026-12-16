@@ -186,15 +186,18 @@ function Kpis({ k, semana, painel, painelMed, mostrar, curva }) {
   const saldoDireto = tot ? agregado - comprometido : null
   const pctDireto = saldoDireto == null || !(agregado > 0) ? null : 100 * saldoDireto / agregado
   // indireto (planejado: recorrentes diluídos + pontuais no mês, rateio pelos dias)
-  const indiretoPlan = k.custo_indireto_planejado_ate || 0
-  const indiretoPago = k.custo_indireto_realizado || 0
-  const aPagarIndireto = contas && contas.totais ? contas.totais.indireto : 0
-  const indiretoReal = indiretoPago + aPagarIndireto
-  const saldoIndireto = indiretoPlan - indiretoReal   // planejado − realizado (inclui o a realizar)
+  // valores em centavos inteiros antes de subtrair: planejado comparável − realizado = saldo, ao centavo, na tela
+  const cent = v => Math.round((Number(v) || 0) * 100) / 100
+  const indiretoPlan = cent(k.custo_indireto_planejado_ate)   // planejado total até a semana (inclui o a realizar)
+  const indiretoPago = cent(k.custo_indireto_realizado)
+  const aPagarIndireto = cent(contas && contas.totais ? contas.totais.indireto : 0)
+  const indiretoReal = cent(indiretoPago + aPagarIndireto)
   // a realizar (pedido 015): pontuais sem pagamento + saldo dos pontuais pagos em parte — não é economia
-  const aRealizarInd = k.custo_indireto_a_realizar || 0
-  const economiaInd = saldoIndireto - aRealizarInd    // economia real do indireto: vai nos cards
-  const pctIndireto = indiretoPlan > 0 ? 100 * economiaInd / indiretoPlan : null
+  const aRealizarInd = cent(k.custo_indireto_a_realizar)
+  // planejado COMPARÁVEL (ajuste do pedido 015): planejado sem o a realizar — mesma base do saldo e do %
+  const indiretoPlanComp = cent(indiretoPlan - aRealizarInd)
+  const economiaInd = cent(indiretoPlanComp - indiretoReal)   // economia real do indireto: vai nos cards
+  const pctIndireto = indiretoPlanComp > 0 ? 100 * economiaInd / indiretoPlanComp : null
   const saldoTotal = saldoDireto == null ? null : saldoDireto + economiaInd
   const baseTotal = (agregado || 0) + indiretoPlan
   const pctTotal = saldoTotal == null || baseTotal <= 0 ? null : 100 * saldoTotal / baseTotal
@@ -243,21 +246,23 @@ function Kpis({ k, semana, painel, painelMed, mostrar, curva }) {
   const c5f = { l: 'Desvio físico', v: desv == null ? '—' : sinal(desv), c: desv == null ? REAL : cor(desv),
     s: desv == null ? 'Sem medição' : `${desv >= 0 ? 'Adiantado' : 'Atrasado'} · p.p. do projeto · em ${sRef} · medição de ${sMed}` }
 
-  const c6 = { l: 'Custo indireto planejado ↗', c: PLAN, v: fmt2(indiretoPlan), link: `/custos-indiretos?semana=${semana}`,
-    s: `Rateio linear · acumulado até ${sRef}`,
-    title: 'Recorrentes (engenheiro, contabilidade, IPTU, despesas bancárias…) diluídos pela obra toda; pontuais no mês previsto.' }
+  const c6 = { l: 'Custo indireto planejado ↗', c: PLAN, v: fmt2(indiretoPlanComp), link: `/custos-indiretos?semana=${semana}`,
+    s: `Rateio linear · acumulado até ${sRef}` + (aRealizarInd > 0.005
+      ? ` · sem ${fmt2(aRealizarInd)} a realizar (planejado total ${fmt2(indiretoPlan)})` : ''),
+    title: 'Recorrentes (engenheiro, contabilidade, IPTU, despesas bancárias…) diluídos pela obra toda; pontuais no mês previsto.' +
+      (aRealizarInd > 0.005 ? `\nPlanejado comparável = planejado total − a realizar\n${fmt2(indiretoPlan)} − ${fmt2(aRealizarInd)} = ${fmt2(indiretoPlanComp)}` : '') }
   const c7 = { l: 'Custo indireto realizado ↗', c: REAL, pill: true, v: fmt2(indiretoReal), link: `/custos-indiretos?semana=${semana}`,
-    s: <>{indiretoPlan > 0 ? `${pc1(100 * indiretoReal / indiretoPlan)} do planejado (pago + a pagar)` : '—'}
+    s: <>{indiretoPlanComp > 0 ? `${pc1(100 * indiretoReal / indiretoPlanComp)} do planejado (pago + a pagar)` : '—'}
       <div>pago {fmt2(indiretoPago)} · a pagar {fmt2(aPagarIndireto)}</div></> }
   const c8 = { l: 'Saldo custo indireto', v: fmt2(economiaInd), c: cor(economiaInd),
     s: <>{economiaInd >= 0 ? 'Economia real' : 'Estouro real'} · até {sRef}
       {aRealizarInd > 0.005 && <div style={{ color: 'var(--text3)' }}>a realizar {fmt2(aRealizarInd)} (fora do saldo)</div>}</>,
     cs: cor(economiaInd),
-    title: `Economia real = planejado − realizado − a realizar\n${fmt2(indiretoPlan)} − ${fmt2(indiretoReal)} − ${fmt2(aRealizarInd)} = ${fmt2(economiaInd)}` +
+    title: `Economia real = planejado (sem o a realizar) − realizado\n${fmt2(indiretoPlanComp)} − ${fmt2(indiretoReal)} = ${fmt2(economiaInd)}` +
       (aRealizarInd > 0.005 ? `\nA realizar: pontuais planejados até ${sRef} ainda não pagos ou pagos em parte — não é economia.` : '') }
   const c9 = { l: '% Desvio do custo indireto', v: pctIndireto == null ? '—' : sinal(pctIndireto), c: cor(pctIndireto),
     s: pctIndireto == null ? '—' : `${pctIndireto >= 0 ? 'Economia' : 'Estouro'} real sobre o planejado · até ${sRef}`,
-    title: `Economia real do indireto ÷ indireto planejado (sem o a realizar)\n${fmt2(economiaInd)} ÷ ${fmt2(indiretoPlan)}` }
+    title: `Economia real do indireto ÷ indireto planejado (sem o a realizar)\n${fmt2(economiaInd)} ÷ ${fmt2(indiretoPlanComp)}` }
   const c10 = { l: `Custo direto a pagar ${abrirAPagar ? '▴' : '▾'}`, c: '#c9a45c', v: fmt2(aPagarDireto),
     onClick: () => setAbrirAPagar(v => !v),
     s: !contas ? (carregando || '—') : !contas.disponivel ? 'Aguardando a carga do contas a pagar'

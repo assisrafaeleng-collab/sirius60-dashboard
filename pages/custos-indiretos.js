@@ -257,19 +257,26 @@ export default function CustosIndiretos() {
           {!d && !erro && <div className="loading">Carregando custos indiretos…</div>}
 
           {d && (() => {
-            // cards: só a economia real (pedido 015); o a realizar fica no texto de baixo
-            const saldo = d.economia_real != null ? d.economia_real : d.desvio
-            const saldoPct = d.economia_real != null ? d.economia_real_pct : d.desvio_pct
+            // cards: só a economia real (pedido 015); o a realizar fica no texto de baixo. Ajuste do pedido 015: na
+            // visão planejado × realizado o card do planejado mostra o planejado COMPARÁVEL (sem o a realizar), em
+            // centavos inteiros, para planejado − realizado = saldo ao centavo; o % do realizado e o % de desvio usam essa base
+            const cent = v => Math.round((Number(v) || 0) * 100) / 100
+            const aRealizar = cent(d.a_realizar)
+            const planComp = vs ? cent(cent(d.acumulado_ate) - aRealizar) : cent(d.acumulado_ate)
+            const saldo = d.economia_real != null ? cent(planComp - cent(d.realizado_ate)) : d.desvio
+            const saldoPct = d.economia_real != null ? (planComp > 0 ? 100 * saldo / planComp : null) : d.desvio_pct
             return (
             <>
               <div className="kpi-grid">
                 <div className="kpi" style={{ borderLeft: `3px solid ${AZUL}` }}>
                   <div className="kpi-label">Planejado até S{semana}</div>
                   <div className="kpi-value" style={{ color: vs ? AZUL : undefined }}>
-                    {fmtMoeda(d.acumulado_ate)}
+                    {fmtMoeda(planComp)}
                   </div>
                   <div className="kpi-sub">
-                    {fmtPct(d.total_projeto > 0 ? 100 * d.acumulado_ate / d.total_projeto : 0)} do total
+                    {fmtPct(d.total_projeto > 0 ? 100 * planComp / d.total_projeto : 0)} do total
+                    {vs && aRealizar > 0.005 && <div style={{ color: 'var(--text3)' }}>
+                      sem {fmtMoeda(aRealizar)} a realizar (planejado total {fmtMoeda(d.acumulado_ate)})</div>}
                   </div>
                 </div>
                 {vs && (
@@ -280,7 +287,7 @@ export default function CustosIndiretos() {
                         {fmtMoeda(d.realizado_ate)}
                       </div>
                       <div className="kpi-sub">
-                        {d.acumulado_ate > 0 ? `${fmtPct(100 * d.realizado_ate / d.acumulado_ate)} do planejado (pago + a pagar)` : '—'}
+                        {planComp > 0 ? `${fmtPct(100 * d.realizado_ate / planComp)} do planejado (pago + a pagar)` : '—'}
                         <div>pago {fmtMoeda(d.pago_ate)} · <span style={{ color: d.a_pagar > 0 ? AMBAR : undefined }}>a pagar {fmtMoeda(d.a_pagar)}</span></div>
                       </div>
                     </div>
@@ -288,7 +295,7 @@ export default function CustosIndiretos() {
                       <div className="kpi-label">Saldo custo indireto</div>
                       <div className="kpi-value" style={{ color: corDesvio(saldo) }}>{fmtMoeda(saldo)}</div>
                       <div className="kpi-sub" style={{ color: corDesvio(saldo) }}>
-                        {saldo >= 0 ? 'Economia real' : 'Estouro real'} · planejado − realizado − a realizar
+                        {saldo >= 0 ? 'Economia real' : 'Estouro real'} · planejado (sem o a realizar) − realizado
                         {d.a_realizar > 0.005 && <div style={{ color: 'var(--text3)' }}>a realizar {fmtMoeda(d.a_realizar)} (fora do saldo)</div>}
                       </div>
                     </div>
